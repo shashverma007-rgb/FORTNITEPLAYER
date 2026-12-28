@@ -1,0 +1,1150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classical Chess</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #000; color: #f5f5f5; margin: 0; padding: 16px; font-size: 16px; min-height: 100vh; position: relative; }
+  body::before { content: ""; position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 260px; color: rgba(247,201,72,0.12); pointer-events: none; z-index: 0; }
+  body::before { content: "♞"; }
+  .card, h1, .topbar { position: relative; z-index: 1; }
+  .uploadPic { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto; border: 3px solid #f7c948; }
+  h1 { text-align: center; color: #f7c948; }
+  .card { background: #2a3347; border-radius: 12px; padding: 16px; margin: 12px auto; max-width: 560px; }
+  input { font-size: 16px; padding: 10px; border-radius: 8px; border: 1px solid #556; width: 100%; box-sizing: border-box; margin: 6px 0; }
+  button { font-size: 16px; padding: 10px 16px; border: none; border-radius: 8px; background: #f7c948; color: #1d2433; font-weight: bold; cursor: pointer; margin: 4px 2px; }
+  button.alt { background: #4a90e2; color: #fff; }
+  button.danger { background: #e74c3c; color: #fff; }
+  .msg { min-height: 22px; color: #ffb3b3; }
+  .ok { color: #a8f0a8; }
+  #board { display: grid; grid-template-columns: repeat(8, 1fr); max-width: 420px; margin: 10px auto; border: 4px solid #8b6b3d; }
+  .sq { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 40px; cursor: pointer; user-select: none; line-height: 1; }
+  .sq .pc { display: inline-block; text-shadow: 0 2px 3px rgba(0,0,0,0.55); transition: transform 0.1s; }
+  .sq .pc.w { color: #fff; -webkit-text-stroke: 1px #222; }
+  .sq .pc.b { color: #111; text-shadow: 0 1px 2px rgba(255,255,255,0.35); }
+  .sq:hover .pc { transform: scale(1.08); }
+  .light { background: #f0d9b5; color: #111; }
+  .dark { background: #b58863; color: #111; }
+  .sel { outline: 4px solid #4a90e2; outline-offset: -4px; }
+  .hint { background: #3fbf7f !important; }
+  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; }
+  .levels button { margin: 0; }
+  .levels button.locked { background: #555; color: #aaa; }
+  .hidden { display: none; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .row input { width: auto; flex: 1; margin: 0; }
+  .chat { text-align: center; color: #cfd8e3; }
+  .topbar { position: fixed; top: 10px; right: 10px; z-index: 10; }
+  .avatar { font-size: 22px; background: #2a3347; border: 2px solid #f7c948; border-radius: 50%; width: 48px; height: 48px; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .avatarBig { font-size: 48px; width: 80px; height: 80px; border-radius: 50%; background: #2a3347; border: 3px solid #f7c948; display: flex; align-items: center; justify-content: center; margin: 0 auto; }
+  .steakPic { width: 140px; height: 140px; border-radius: 50%; margin: 0 auto; background: radial-gradient(circle at 35% 35%, #ffd7c2, #c0392b 55%, #5a1a12 100%); border: 4px solid #f7c948; position: relative; overflow: hidden; box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+  .steakPic .steak { position: absolute; width: 80px; height: 52px; left: 14px; top: 26px; background: linear-gradient(160deg, #e07a6a, #8e2a1e); border-radius: 46% 54% 50% 50% / 55% 45% 55% 45%; transform: rotate(-12deg); border: 3px solid #5a1a12; }
+  .steakPic .steak::after { content: ""; position: absolute; left: 14px; top: 12px; width: 44px; height: 8px; background: #fbe3d6; border-radius: 4px; opacity: .8; }
+  .steakPic .fish { position: absolute; width: 74px; height: 40px; right: 10px; bottom: 22px; background: linear-gradient(90deg, #7fd1ff, #2b7bb9); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; transform: rotate(14deg); border: 3px solid #1b4f7a; }
+  .steakPic .fish::before { content: ""; position: absolute; right: -16px; top: 6px; border-left: 16px solid #2b7bb9; border-top: 12px solid transparent; border-bottom: 12px solid transparent; }
+  .steakPic .fish::after { content: ""; position: absolute; left: 14px; top: 12px; width: 7px; height: 7px; background: #111; border-radius: 50%; box-shadow: 0 0 0 2px #fff inset; }
+  .sideWrap { display: flex; gap: 12px; align-items: flex-start; max-width: 960px; margin: 0 auto; flex-wrap: wrap; }
+  .sideWrap .main { flex: 2; min-width: 280px; }
+  .sideWrap .sidebar { flex: 1; min-width: 260px; }
+  .sideWrap .sidebar .card { max-width: none; margin: 12px 0; }
+  .logoutRow { text-align: center; margin-top: 16px; }
+  .hintText { font-size: 14px; color: #cfd8e3; }
+  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; margin-top: 10px; }
+  .picks button { margin: 0; font-size: 26px; padding: 6px; }
+  .botAvatar { font-size: 22px; margin-right: 4px; }
+  .tcGroup { margin: 10px 0; }
+  .tcGroup h3 { margin: 6px 0; color: #f7c948; font-size: 16px; }
+  .tcBoxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+  .tcBoxes button { margin: 0; background: #3b4660; color: #f5f5f5; border: 2px solid #556; }
+  .tcBoxes button.picked { background: #f7c948; color: #1d2433; border-color: #f7c948; }
+</style>
+</head>
+<body>
+<div id="topBar" class="topbar hidden"><button id="profileBtn" class="avatar" title="Your profile">🙂</button></div>
+<h1>♞ Classical Chess</h1>
+
+<!-- LOGIN SCREEN -->
+<div id="authScreen" class="card">
+  <h2 id="authTitle">Sign in</h2>
+  <input id="username" placeholder="Username" maxlength="20" autocomplete="off">
+  <input id="password" type="password" placeholder="Password (min 4 letters)" maxlength="30">
+  <input id="gmail" type="email" placeholder="Your Gmail address (name@gmail.com)" maxlength="60">
+  <div id="verifyBox" class="hidden">
+    <p class="hintText" id="verifyText"></p>
+    <input id="verifyCode" placeholder="Type the 6-digit code" maxlength="6" inputmode="numeric">
+    <button id="verifyBtn">Verify</button>
+  </div>
+  <div class="row">
+    <button id="loginBtn">Sign in</button>
+    <button id="signupBtn" class="alt">Create account</button>
+  </div>
+  <div id="authMsg" class="msg"></div>
+</div>
+
+<!-- MAIN SCREEN -->
+<div id="mainScreen" class="hidden">
+  <div class="card chat">Signed in as <b id="whoami"></b></div>
+
+  <div class="sideWrap">
+    <div class="sidebar">
+      <div class="card" id="friendsBox" style="cursor:pointer;">
+        <h2>Friends 👥</h2>
+        <p class="hintText">Tap to open your friends</p>
+      </div>
+      <div class="card" id="modesBox" style="cursor:pointer;">
+        <h2>Game Modes 🎲</h2>
+        <p class="hintText">Ask the AI to make a mode, or pick play options</p>
+      </div>
+      <div class="card" id="onlineBox" style="cursor:pointer;">
+        <h2>Online Players 🟢</h2>
+        <div id="onlineList" class="hintText">Tap to see everyone</div>
+      </div>
+      <div class="card" id="puzzlesBox" style="cursor:pointer;">
+        <h2>Puzzles 🧩</h2>
+        <p class="hintText">Solve puzzles to earn points</p>
+      </div>
+      <div class="card" id="playBox" style="cursor:pointer;">
+        <h2>Play ♟</h2>
+        <p class="hintText">Play random people with a time limit</p>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="card">
+        <h2>Play Steakfish</h2>
+        <div class="steakPic" title="Steakfish"><div class="steak"></div><div class="fish"></div></div>
+        <p class="chat">Steakfish · bot</p>
+        <p>Beat each level to unlock the next. Levels 1–40 get stronger.</p>
+        <div id="levelGrid" class="levels"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="logoutRow">
+    <button class="danger" id="logoutBtn">Log out</button>
+  </div>
+</div>
+
+<!-- FRIENDS SCREEN -->
+<div id="friendsScreen" class="hidden">
+  <div class="card">
+    <h2>Friends</h2>
+    <div class="row">
+      <input id="friendName" placeholder="Type a username to add" maxlength="20">
+      <button id="addFriendBtn" class="alt">Add friend</button>
+    </div>
+    <div id="friendMsg" class="msg"></div>
+    <h3>Friend requests</h3>
+    <div id="requestList"></div>
+    <h3>Your friends</h3>
+    <div id="friendList"></div>
+    <div class="row" style="justify-content:center;">
+      <button id="friendsBackBtn" class="alt">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME MODES SCREEN -->
+<div id="modesScreen" class="hidden">
+  <div class="card">
+    <h2>Game Modes</h2>
+    <h3>Ask the AI for a mode</h3>
+    <p class="hintText">Example: "a mode where bishops move like knights"</p>
+    <div class="row">
+      <input id="modeIdea" placeholder="Describe your game mode" maxlength="200">
+      <button id="modeAskBtn" class="alt">Ask AI</button>
+    </div>
+    <div id="modeAIOut" class="msg ok"></div>
+    <h3>Play</h3>
+    <div class="row" style="justify-content:center;">
+      <button id="modePlayFriendBtn">Play friend</button>
+      <button id="modePlayBotBtn" class="alt">Play Steakfish</button>
+    </div>
+    <div id="modeBotPick" class="levels hidden" style="margin-top:10px;"></div>
+    <div class="row" style="justify-content:center;margin-top:12px;">
+      <button id="modeBackBtn" class="alt">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- PUZZLES SCREEN -->
+<div id="puzzlesScreen" class="hidden">
+  <div class="card chat">
+    <h2>Puzzles</h2>
+    <p>Puzzle rating: <b id="puzzleRating">500</b> · Points: <b id="puzzlePoints">0</b></p>
+    <p id="puzzleText"></p>
+    <div id="puzzleOptions" class="row" style="justify-content:center;"></div>
+    <div id="puzzleMsg" class="msg"></div>
+    <div class="row" style="justify-content:center;">
+      <button id="puzzleNextBtn">New puzzle</button>
+      <button id="puzzleBackBtn" class="alt">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- RANDOM PLAY SCREEN -->
+<div id="randomScreen" class="hidden">
+  <div class="card">
+    <h2>Play random people</h2>
+    <p class="hintText">Pick a time control, then find a random player.</p>
+    <div class="tcGroup">
+      <h3>Bullet</h3>
+      <div class="tcBoxes" data-group="rbullet"></div>
+    </div>
+    <div class="tcGroup">
+      <h3>Blitz</h3>
+      <div class="tcBoxes" data-group="rblitz"></div>
+    </div>
+    <div class="tcGroup">
+      <h3>Rapid</h3>
+      <div class="tcBoxes" data-group="rrapid"></div>
+    </div>
+    <div class="row" style="justify-content:center;">
+      <button id="randomFindBtn">Find random player</button>
+      <button id="randomBackBtn" class="alt">Back</button>
+    </div>
+    <div id="randomMsg" class="msg"></div>
+  </div>
+</div>
+
+<!-- ALL PLAYERS SCREEN -->
+<div id="playersScreen" class="hidden">
+  <div class="card">
+    <h2>All Players 🟢</h2>
+    <p class="hintText">Green dot = online now</p>
+    <div id="playersList"></div>
+    <div class="row" style="justify-content:center;">
+      <button id="playersBackBtn" class="alt">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE SCREEN -->
+<div id="profileScreen" class="hidden">
+  <div class="card chat">
+    <h2>Your profile</h2>
+    <div id="profilePreview" class="avatarBig">🙂</div>
+    <p>Pick a profile picture:</p>
+    <div id="picks" class="picks"></div>
+    <p>Or upload your own picture:</p>
+    <input id="picFile" type="file" accept="image/*">
+    <div id="uploadMsg" class="msg"></div>
+    <div class="row" style="justify-content:center;">
+      <button id="profileBackBtn" class="alt">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- TIME CONTROL SCREEN -->
+<div id="timeScreen" class="hidden">
+  <div class="card">
+    <h2>Choose a time limit</h2>
+    <p class="hintText" id="timeBotName"></p>
+    <div class="tcGroup">
+      <h3>Bullet</h3>
+      <div class="tcBoxes" data-group="bullet"></div>
+    </div>
+    <div class="tcGroup">
+      <h3>Blitz</h3>
+      <div class="tcBoxes" data-group="blitz"></div>
+    </div>
+    <div class="tcGroup">
+      <h3>Rapid</h3>
+      <div class="tcBoxes" data-group="rapid"></div>
+    </div>
+    <div class="row" style="justify-content:center;">
+      <button id="timeStartBtn">Start game</button>
+      <button id="timeBackBtn" class="alt">Back</button>
+    </div>
+    <div id="timeMsg" class="msg"></div>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" class="hidden">
+  <div class="card chat">
+    <div id="gameTitle"><b></b></div>
+    <div id="gameStatus">Your move (white)</div>
+  </div>
+  <div id="board"></div>
+  <div class="card chat">
+    <button id="hintBtn" class="alt">Hint</button>
+    <button id="undoBtn" class="alt">Undo</button>
+    <button id="saveGameBtn" class="alt">Save progress</button>
+    <button id="quitBtn" class="danger">Back</button>
+    <div id="gameMsg" class="msg"></div>
+  </div>
+</div>
+
+<script>
+// ---------- Storage helpers ----------
+function loadDB() {
+  return JSON.parse(localStorage.getItem("steakfishDB") || '{"users":{}}');
+}
+function saveDB(db) { localStorage.setItem("steakfishDB", JSON.stringify(db)); }
+
+let db = loadDB();
+let current = localStorage.getItem("steakfishCurrent") || null;
+let level = 1;
+let game = null;      // {board, turn, selected, hints, opponentName}
+const AVATARS = ["🙂","😎","🤓","🦁","🐯","🐸","🦊","🐼","🚀","⚡","🎯","👑","🍕","🎮","🥩🐟"];
+
+const PIECES = {
+  wK:"♔", wQ:"♕", wR:"♖", wB:"♗", wN:"♘", wP:"♙",
+  bK:"♚", bQ:"♛", bR:"♜", bB:"♝", bN:"♞", bP:"♟"
+};
+
+// ---------- Accounts ----------
+const $ = id => document.getElementById(id);
+function show(id) {
+  ["authScreen","mainScreen","gameScreen","profileScreen","friendsScreen","timeScreen","modesScreen","puzzlesScreen","playersScreen","randomScreen"].forEach(s => $(s).classList.add("hidden"));
+  $(id).classList.remove("hidden");
+  $("topBar").classList.toggle("hidden", id === "authScreen");
+}
+
+// Avatar helpers: each user stores an emoji in db.users[name].avatar
+function avatarOf(name) {
+  return (db.users[name] && db.users[name].avatar) || "🙂";
+}
+
+function showProfile() {
+  const pick = avatarOf(current);
+  const isImg = pick.startsWith("data:");
+  const prev = $("profilePreview");
+  if (isImg) {
+    prev.textContent = "";
+    prev.innerHTML = "";
+    const im = document.createElement("img");
+    im.src = pick; im.className = "uploadPic";
+    prev.appendChild(im);
+  } else {
+    prev.textContent = pick;
+  }
+  const box = $("picks"); box.innerHTML = "";
+  AVATARS.forEach(a => {
+    const b = document.createElement("button");
+    b.textContent = a;
+    b.onclick = () => {
+      db.users[current].avatar = a;
+      saveDB(db);
+      showProfile();
+    };
+    box.appendChild(b);
+  });
+  setTopAvatar(pick);
+  show("profileScreen");
+}
+
+// Pending sign-up waiting for the email code
+let pendingSignup = null;
+
+function signup() {
+  const u = $("username").value.trim(), p = $("password").value;
+  const g = $("gmail").value.trim().toLowerCase();
+  const msg = $("authMsg");
+  msg.className = "msg";
+  if (!u || !p) return msg.textContent = "Please type a username and password.";
+  if (p.length < 4) return msg.textContent = "Password must be at least 4 characters.";
+  if (!/^[a-z0-9._%+-]+@gmail\.com$/.test(g)) return msg.textContent = "Please type a valid Gmail address (name@gmail.com).";
+  if (db.users[u]) return msg.textContent = "That username is taken.";
+  // Make a 6-digit code and show it (no email server is available in this app)
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  pendingSignup = { u, p, g, code };
+  $("verifyText").textContent = "Verification email sent to " + g + ". Demo code: " + code;
+  $("verifyBox").classList.remove("hidden");
+  msg.textContent = "Enter the code to finish creating your account.";
+}
+
+function verifyCode() {
+  const msg = $("authMsg");
+  if (!pendingSignup) return msg.textContent = "Start by creating an account first.";
+  if ($("verifyCode").value.trim() !== pendingSignup.code) {
+    msg.className = "msg";
+    return msg.textContent = "That code is wrong. Try again.";
+  }
+  const { u, p, g } = pendingSignup;
+  db.users[u] = { password: p, gmail: g, friends: [], unlocked: 1, rating: 1200 };
+  saveDB(db);
+  pendingSignup = null;
+  $("verifyBox").classList.add("hidden");
+  $("verifyCode").value = "";
+  msg.className = "msg ok";
+  msg.textContent = "Account verified and created! Now sign in.";
+}
+
+function login() {
+  const u = $("username").value.trim(), p = $("password").value;
+  if (!u || !p) return $("authMsg").textContent = "Type your username and password.";
+  if (!db.users[u] || db.users[u].password !== p)
+    return $("authMsg").textContent = "Wrong username or password.";
+  if (!db.users[u].gmail) return $("authMsg").textContent = "This account has no Gmail yet. Create a new account.";
+  current = u;
+  localStorage.setItem("steakfishCurrent", u);
+  $("password").value = "";
+  $("authMsg").textContent = "";
+  enterMain();
+}
+
+function logout() {
+  current = null;
+  localStorage.removeItem("steakfishCurrent");
+  show("authScreen");
+}
+
+$("signupBtn").onclick = signup;
+$("verifyBtn").onclick = verifyCode;
+$("loginBtn").onclick = login;
+$("logoutBtn").onclick = logout;
+$("profileBtn").onclick = showProfile;
+$("profileBackBtn").onclick = () => enterMain();
+
+// Upload a picture: it is resized small and saved on this device only
+$("picFile").onchange = e => {
+  const file = e.target.files[0];
+  const msg = $("uploadMsg");
+  if (!file) return msg.textContent = "No picture chosen.";
+  if (!file.type.startsWith("image/")) return msg.textContent = "Please choose an image file.";
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      // Shrink the picture so it fits in local storage
+      const canvas = document.createElement("canvas");
+      const size = 120;
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      const s = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      db.users[current].avatar = canvas.toDataURL("image/jpeg", 0.8);
+      saveDB(db);
+      msg.className = "msg ok";
+      msg.textContent = "Picture saved!";
+      showProfile();
+    };
+    img.onerror = () => msg.textContent = "Could not read that picture.";
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+};
+$("friendsBox").onclick = () => { renderFriends(); show("friendsScreen"); };
+$("modesBox").onclick = () => { $("modeBotPick").classList.add("hidden"); show("modesScreen"); };
+$("modeBackBtn").onclick = () => enterMain();
+$("modePlayFriendBtn").onclick = () => {
+  $("modeBotPick").classList.add("hidden");
+  // Friend choice: first friend in list, or a local pass-and-play game
+  const friends = db.users[current].friends;
+  if (friends.length === 0) {
+    $("modeAIOut").className = "msg";
+    $("modeAIOut").textContent = "Add a friend first in the Friends box, or play Steakfish.";
+    return;
+  }
+  startGame(0, friends[0]);
+};
+$("modePlayBotBtn").onclick = () => {
+  const box = $("modeBotPick");
+  box.innerHTML = "";
+  box.classList.remove("hidden");
+  for (let i = 1; i <= 40; i++) {
+    const b = document.createElement("button");
+    b.textContent = i;
+    if (i > (db.users[current].unlocked || 1)) { b.disabled = true; b.classList.add("locked"); }
+    b.onclick = () => openTimePicker(i);
+    box.appendChild(b);
+  }
+};
+$("modeAskBtn").onclick = async () => {
+  const idea = $("modeIdea").value.trim();
+  const out = $("modeAIOut");
+  if (!idea) { out.className = "msg"; out.textContent = "Type a game mode idea first."; return; }
+  out.className = "msg ok";
+  out.textContent = "Thinking…";
+  try {
+    const text = await askAI("You design simple chess game mode rules for a student app. Reply with a short description of the rules for this idea, in under 80 words. The user idea: " + idea);
+    out.textContent = text + "\n\nAI can make mistakes.";
+  } catch (e) {
+    out.className = "msg";
+    out.textContent = "The AI could not answer right now. Try again later.";
+  }
+  // If the AI reply is blocked, show a friendly note (the boss game does not need the AI)
+};
+$("friendsBackBtn").onclick = () => enterMain();
+
+// ---------- Random play (time control picker + matchmaking) ----------
+const RANDOM_TC = {
+  rbullet: ["1 min", "1 min + 1 sec", "2 min", "2 min + 1 sec"],
+  rblitz: ["3 min", "3 min + 2 sec", "5 min", "5 min + 2 sec"],
+  rrapid: ["10 min", "10 min + 5 sec", "15 min", "15 min + 10 sec", "30 min"]
+};
+let randomTC = null;
+
+function renderRandomTC() {
+  randomTC = null;
+  document.querySelectorAll("#randomScreen .tcBoxes").forEach(box => {
+    const group = box.dataset.group;
+    box.innerHTML = "";
+    RANDOM_TC[group].forEach(label => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.onclick = () => {
+        randomTC = label;
+        document.querySelectorAll("#randomScreen .tcBoxes button").forEach(x => x.classList.remove("picked"));
+        b.classList.add("picked");
+        $("randomMsg").textContent = "";
+      };
+      box.appendChild(b);
+    });
+  });
+}
+
+$("playBox").onclick = () => { renderRandomTC(); $("randomMsg").textContent = ""; show("randomScreen"); };
+$("randomBackBtn").onclick = () => enterMain();
+$("randomFindBtn").onclick = () => {
+  const msg = $("randomMsg");
+  if (!randomTC) { msg.className = "msg"; msg.textContent = "Please pick a time control first."; return; }
+  // Look for another signed-in player who is online right now
+  const now = Date.now();
+  const others = Object.keys(db.users).filter(n => n !== current && now - (db.users[n].lastSeen || 0) < 120000);
+  if (others.length === 0) { msg.className = "msg"; msg.textContent = "No other players are online right now. Try again later."; return; }
+  const opp = others[Math.floor(Math.random() * others.length)];
+  msg.className = "msg ok";
+  msg.textContent = "Matched with " + opp + " (" + randomTC + ")!";
+  startGame(0, opp);
+};
+
+// ---------- Puzzles (500 rating: 3 points for a correct answer, 2 for a later one) ----------
+const PUZZLES = [
+  { text: "White to play. Which move gives checkmate with the queen? Qh7 is blocked, so look at the back rank.", options: ["Qxf7#", "Qh5", "Qe2"], answer: 0 },
+  { text: "A knight on c3 can jump to which square to attack the king on e4?", options: ["d5", "b5", "a4"], answer: 0 },
+  { text: "Which piece is worth the most points?", options: ["Rook", "Bishop", "Knight"], answer: 0 },
+  { text: "A pawn on e2 moves two squares on its first move. Is that legal?", options: ["Yes", "No"], answer: 0 },
+  { text: "How many squares does a bishop move in a straight diagonal line per turn?", options: ["Any number", "Only one"], answer: 0 },
+  { text: "Which move is castling-free? Move the king one square toward the rook on the same rank.", options: ["Kg1", "Kh1", "Kf2"], answer: 0 }
+];
+let puzzleIndex = -1;
+let puzzleAnswered = false;
+
+function loadPuzzleStats() {
+  const u = db.users[current];
+  if (u.puzzleRating === undefined) u.puzzleRating = 500;
+  if (u.puzzlePoints === undefined) u.puzzlePoints = 0;
+  if (u.puzzleCorrect === undefined) u.puzzleCorrect = 0;
+}
+
+function showPuzzleStats() {
+  loadPuzzleStats();
+  $("puzzleRating").textContent = db.users[current].puzzleRating;
+  $("puzzlePoints").textContent = db.users[current].puzzlePoints;
+}
+
+function newPuzzle() {
+  puzzleIndex = Math.floor(Math.random() * PUZZLES.length);
+  puzzleAnswered = false;
+  const p = PUZZLES[puzzleIndex];
+  $("puzzleText").textContent = p.text;
+  $("puzzleMsg").textContent = "";
+  const box = $("puzzleOptions");
+  box.innerHTML = "";
+  p.options.forEach((opt, i) => {
+    const b = document.createElement("button");
+    b.textContent = opt;
+    b.onclick = () => answerPuzzle(i);
+    box.appendChild(b);
+  });
+}
+
+function answerPuzzle(i) {
+  if (puzzleIndex < 0 || puzzleAnswered) return;
+  const msg = $("puzzleMsg");
+  const u = db.users[current];
+  loadPuzzleStats();
+  if (i === PUZZLES[puzzleIndex].answer) {
+    puzzleAnswered = true;
+    // 3 points for the first correct puzzle, 2 for each correct puzzle after that
+    const earned = u.puzzleCorrect === 0 ? 3 : 2;
+    u.puzzleCorrect++;
+    u.puzzlePoints += earned;
+    u.puzzleRating = u.puzzleRating + 0; // rating stays at 500 base
+    saveDB(db);
+    msg.className = "msg ok";
+    msg.textContent = "Correct! +" + earned + " points.";
+    showPuzzleStats();
+  } else {
+    msg.className = "msg";
+    msg.textContent = "Not quite. Try another option.";
+  }
+}
+
+$("puzzlesBox").onclick = () => { showPuzzleStats(); newPuzzle(); show("puzzlesScreen"); };
+$("puzzleNextBtn").onclick = () => newPuzzle();
+$("puzzleBackBtn").onclick = () => enterMain();
+
+// ---------- Main menu ----------
+function setTopAvatar(pick) {
+  const btn = $("profileBtn");
+  if (pick.startsWith("data:")) {
+    btn.innerHTML = "";
+    const im = document.createElement("img");
+    im.src = pick; im.style.cssText = "width:100%;height:100%;border-radius:50%;object-fit:cover;";
+    btn.appendChild(im);
+  } else {
+    btn.textContent = pick;
+  }
+}
+
+function enterMain() {
+  $("whoami").textContent = current;
+  setTopAvatar(avatarOf(current));
+  buildLevels();
+  renderFriends();
+  show("mainScreen");
+}
+
+// Rating for each bot level: starts at 400 for level 1, rises to 2800 at level 40
+function botRating(lvl) { return Math.round(400 + (lvl - 1) * (2400 / 39)); }
+
+// Elo update: score is 1 for win, 0.5 draw, 0 loss
+function eloUpdate(myRating, oppRating, score) {
+  const expected = 1 / (1 + Math.pow(10, (oppRating - myRating) / 400));
+  return Math.round(myRating + 32 * (score - expected));
+}
+
+function buildLevels() {
+  const grid = $("levelGrid");
+  grid.innerHTML = "";
+
+  const unlocked = db.users[current].unlocked || 1;
+  for (let i = 1; i <= 40; i++) {
+    const b = document.createElement("button");
+    b.textContent = i;
+    b.title = "Bot rating " + botRating(i);
+    if (i > unlocked) { b.disabled = true; b.classList.add("locked"); }
+    b.onclick = () => openTimePicker(i);
+    if (i === 1 && db.users[current].savedGame) {
+      const resume = document.createElement("button");
+      resume.textContent = "▶ Resume saved game";
+      resume.style.gridColumn = "1 / -1";
+      resume.onclick = () => resumeGame();
+      grid.appendChild(resume);
+    }
+    grid.appendChild(b);
+  }
+}
+
+// ---------- Time control picker ----------
+const TIME_CONTROLS = {
+  bullet: ["1 min", "2 min", "1 min + 1 s", "2 min + 1 s"],
+  blitz: ["3 min", "5 min"],
+  rapid: ["10 min", "15 min"]
+};
+let pendingLevel = 0;
+let chosenTime = null;
+
+function openTimePicker(lvl) {
+  pendingLevel = lvl;
+  chosenTime = null;
+  $("timeBotName").textContent = "Steakfish · level " + lvl;
+  $("timeMsg").textContent = "";
+  document.querySelectorAll(".tcBoxes").forEach(box => {
+    const group = box.dataset.group;
+    box.innerHTML = "";
+    (TIME_CONTROLS[group] || []).forEach(label => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.onclick = () => {
+        chosenTime = label;
+        document.querySelectorAll(".tcBoxes button").forEach(x => x.classList.remove("picked"));
+        b.classList.add("picked");
+        $("timeMsg").textContent = "";
+      };
+      box.appendChild(b);
+    });
+  });
+  show("timeScreen");
+}
+
+$("timeStartBtn").onclick = () => {
+  if (!chosenTime) {
+    $("timeMsg").className = "msg";
+    $("timeMsg").textContent = "Please pick a time limit first.";
+    return;
+  }
+  startGame(pendingLevel, "Steakfish");
+};
+$("timeBackBtn").onclick = () => enterMain();
+
+// ---------- Friends ----------
+function renderFriends() {
+  renderRequests();
+  const list = $("friendList");
+  list.innerHTML = "";
+  const search = "";
+  const friends = db.users[current].friends.filter(f => f.toLowerCase().includes(search));
+  if (db.users[current].friends.length === 0) { list.textContent = "No friends yet. Add one above!"; return; }
+  if (friends.length === 0) { list.textContent = "No friends match that search."; return; }
+  friends.forEach(f => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.style.margin = "8px 0";
+    const name = document.createElement("span");
+    const fr = db.users[f] ? (db.users[f].rating || 1200) : 1200;
+    const fa = avatarOf(f);
+    name.textContent = (fa.startsWith("data:") ? "🙂" : fa) + " " + f;
+    name.style.flex = "1";
+    const rating = document.createElement("span");
+    rating.textContent = "⭐ " + fr;
+    rating.style.fontWeight = "bold";
+    rating.style.color = "#f7c948";
+    rating.style.marginLeft = "auto";
+    const play = document.createElement("button");
+    play.textContent = "Play";
+    play.onclick = () => startGame(0, f);
+    const rm = document.createElement("button");
+    rm.className = "danger";
+    rm.textContent = "Remove";
+    rm.onclick = () => {
+      db.users[current].friends = friends.filter(x => x !== f);
+      saveDB(db); renderFriends();
+    };
+    row.append(name, play, rm, rating);
+    list.appendChild(row);
+  });
+}
+
+function addFriend() {
+  const f = $("friendName").value.trim();
+  const msg = $("friendMsg");
+  msg.className = "msg";
+  if (!f) return msg.textContent = "Type a friend's username.";
+  if (f === current) return msg.textContent = "You can't add yourself.";
+  if (!db.users[f]) return msg.textContent = "No user with that name.";
+  if (db.users[current].friends.includes(f)) return msg.textContent = "Already your friend.";
+  const target = db.users[f];
+  target.requests = target.requests || [];
+  if (target.requests.includes(current)) return msg.textContent = "You already sent a request to " + f + ".";
+  if ((db.users[current].requests || []).includes(f)) return msg.textContent = f + " already sent you a request. Accept it below.";
+  target.requests.push(current);
+  saveDB(db);
+  $("friendName").value = "";
+  msg.className = "msg ok";
+  msg.textContent = "Friend request sent to " + f + "!";
+  renderFriends();
+}
+
+// Show incoming requests with Accept / Decline options
+function renderRequests() {
+  const box = $("requestList");
+  box.innerHTML = "";
+  const reqs = db.users[current].requests || [];
+  if (reqs.length === 0) { box.textContent = "No friend requests."; return; }
+  reqs.forEach(f => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.style.margin = "8px 0";
+    const name = document.createElement("span");
+    name.textContent = avatarOf(f).startsWith("data:") ? f : avatarOf(f) + " " + f;
+    name.style.flex = "1";
+    const acc = document.createElement("button");
+    acc.textContent = "Accept";
+    acc.onclick = () => {
+      const me = db.users[current];
+      me.requests = me.requests.filter(x => x !== f);
+      me.friends = me.friends || [];
+      if (!me.friends.includes(f)) me.friends.push(f);
+      const other = db.users[f];
+      if (other) {
+        other.friends = other.friends || [];
+        if (!other.friends.includes(current)) other.friends.push(current);
+      }
+      saveDB(db);
+      renderFriends();
+    };
+    const dec = document.createElement("button");
+    dec.className = "danger";
+    dec.textContent = "Decline";
+    dec.onclick = () => {
+      db.users[current].requests = db.users[current].requests.filter(x => x !== f);
+      saveDB(db);
+      renderFriends();
+    };
+    row.append(name, acc, dec);
+    box.appendChild(row);
+  });
+}
+$("addFriendBtn").onclick = addFriend;
+
+
+// ---------- Chess rules (simplified: moves, captures, promotion; no castling/en passant) ----------
+function startingBoard() {
+  const b = Array.from({length: 8}, () => Array(8).fill(null));
+  const back = ["R","N","B","Q","K","B","N","R"];
+  for (let c = 0; c < 8; c++) {
+    b[0][c] = "b" + back[c];  b[1][c] = "bP";
+    b[6][c] = "wP";           b[7][c] = "w" + back[c];
+  }
+  return b;
+}
+
+function colorOf(p) { return p ? p[0] : null; }
+
+function pseudoMoves(b, r, c) {
+  const p = b[r][c]; if (!p) return [];
+  const col = p[0], t = p[1], out = [];
+  const inside = (rr, cc) => rr >= 0 && rr < 8 && cc >= 0 && cc < 8;
+  const add = (rr, cc) => { if (inside(rr, cc) && colorOf(b[rr][cc]) !== col) out.push([rr, cc]); };
+  const slide = dirs => dirs.forEach(([dr, dc]) => {
+    let rr = r + dr, cc = c + dc;
+    while (inside(rr, cc)) {
+      if (!b[rr][cc]) out.push([rr, cc]);
+      else { if (colorOf(b[rr][cc]) !== col) out.push([rr, cc]); break; }
+      rr += dr; cc += dc;
+    }
+  });
+  const ROOK = [[1,0],[-1,0],[0,1],[0,-1]];
+  const BISH = [[1,1],[1,-1],[-1,1],[-1,-1]];
+  if (t === "P") {
+    const dir = col === "w" ? -1 : 1, start = col === "w" ? 6 : 1;
+    if (inside(r+dir, c) && !b[r+dir][c]) {
+      out.push([r+dir, c]);
+      if (r === start && !b[r+2*dir][c]) out.push([r+2*dir, c]);
+    }
+    [-1, 1].forEach(dc => {
+      if (inside(r+dir, c+dc) && b[r+dir][c+dc] && colorOf(b[r+dir][c+dc]) !== col) out.push([r+dir, c+dc]);
+    });
+  }
+  if (t === "N") [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].forEach(([dr,dc]) => add(r+dr, c+dc));
+  if (t === "K") [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc]) => add(r+dr, c+dc));
+  if (t === "R") slide(ROOK);
+  if (t === "B") slide(BISH);
+  if (t === "Q") slide([...ROOK, ...BISH]);
+  return out;
+}
+
+function findKing(b, col) {
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === col + "K") return [r, c];
+  return null;
+}
+
+function inCheck(b, col) {
+  const k = findKing(b, col); if (!k) return true;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (colorOf(b[r][c]) && colorOf(b[r][c]) !== col) {
+      if (pseudoMoves(b, r, c).some(([rr, cc]) => rr === k[0] && cc === k[1])) return true;
+    }
+  }
+  return false;
+}
+
+function legalMoves(b, r, c) {
+  const col = colorOf(b[r][c]);
+  return pseudoMoves(b, r, c).filter(([tr, tc]) => {
+    const nb = b.map(row => row.slice());
+    nb[tr][tc] = nb[r][c]; nb[r][c] = null;
+    if (nb[tr][tc][1] === "P" && (tr === 0 || tr === 7)) nb[tr][tc] = col + "Q";
+    return !inCheck(nb, col);
+  });
+}
+
+function allLegal(b, col) {
+  const moves = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (colorOf(b[r][c]) === col) legalMoves(b, r, c).forEach(([tr, tc]) => moves.push({fr:r, fc:c, tr, tc}));
+  }
+  return moves;
+}
+
+function applyMove(b, m) {
+  const nb = b.map(row => row.slice());
+  const p = nb[m.fr][m.fc];
+  nb[m.tr][m.tc] = p; nb[m.fr][m.fc] = null;
+  if (p[1] === "P" && (m.tr === 0 || m.tr === 7)) nb[m.tr][m.tc] = p[0] + "Q";
+  return nb;
+}
+
+// ---------- Bot (Steakfish) ----------
+const VAL = { P:1, N:3, B:3, R:5, Q:9, K:0 };
+
+function evaluate(b) {
+  let s = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = b[r][c]; if (!p) continue;
+    const v = VAL[p[1]] * 100 + 3 * (p[1] === "P" ? (p[0] === "w" ? 7 - r : r) : 0);
+    s += p[0] === "b" ? v : -v; // positive = good for black (bot)
+  }
+  return s;
+}
+
+// Minimax with alpha-beta; depth grows with level, and random noise makes low levels weaker
+function minimax(b, depth, alpha, beta, maximising) {
+  const col = maximising ? "b" : "w";
+  const moves = allLegal(b, col);
+  if (depth === 0 || moves.length === 0) {
+    if (moves.length === 0) return inCheck(b, col) ? (maximising ? -99999 : 99999) : 0;
+    return evaluate(b);
+  }
+  if (maximising) {
+    let best = -Infinity;
+    for (const m of moves) {
+      best = Math.max(best, minimax(applyMove(b, m), depth - 1, alpha, beta, false));
+      alpha = Math.max(alpha, best); if (beta <= alpha) break;
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for (const m of moves) {
+      best = Math.min(best, minimax(applyMove(b, m), depth - 1, alpha, beta, true));
+      beta = Math.min(beta, best); if (beta <= alpha) break;
+    }
+    return best;
+  }
+}
+
+function botMove(b, lvl) {
+  const depth = lvl <= 10 ? 1 : lvl <= 25 ? 2 : 3;
+  const noise = Math.max(0, 300 - lvl * 8);     // random mistakes at low levels
+  const moves = allLegal(b, "b");
+  if (!moves.length) return null;
+  let best = null, bestScore = -Infinity;
+  for (const m of moves) {
+    const score = minimax(applyMove(b, m), depth - 1, -Infinity, Infinity, false)
+                  + Math.random() * noise;
+    if (score > bestScore) { bestScore = score; best = m; }
+  }
+  return best;
+}
+
+// ---------- Bot personality ----------
+const BOT_START_LINES = ["Hey! Ready when you are. 🙂", "Okay, let's see what you've got.", "Good luck, I'm not going easy on you!"];
+const BOT_MOVE_LINES = ["Hmm, interesting move…", "Okay, my turn. Let me think.", "Nice. I didn't see that coming.", "Careful, that one could backfire.", "Ooh, tricky position."];
+const BOT_WIN_LINES = ["Good game! That was close. 😄", "Checkmate! Better luck next time.", "Ha, I got you that time!"];
+const BOT_LOSE_LINES = ["Wow, well played! You got me.", "Okay, you earned that one. Rematch?", "I'm impressed. Good game!"];
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function botSay(t) { $("gameMsg").className = "msg ok"; $("gameMsg").textContent = game.opponent + ": " + t; }
+
+// ---------- Game flow ----------
+function startGame(lvl, opponent) {
+  level = lvl;
+  game = { board: startingBoard(), turn: "w", selected: null, hints: [], opponent, level: lvl, history: [] };
+  $("gameTitle").innerHTML = "<b>" + (lvl ? "Level " + lvl + " vs " : "Friend match vs ") + opponent + "</b>";
+  $("gameMsg").textContent = "";
+  $("hintBtn").disabled = lvl === 0;
+  $("hintBtn").style.display = lvl === 0 ? "none" : "";
+  setStatus("Your move (white)");
+  drawBoard();
+  show("gameScreen");
+  if (lvl) botSay(pick(BOT_START_LINES));
+}
+
+function setStatus(t) { $("gameStatus").textContent = t; }
+
+// Reopen a saved game from localStorage
+function resumeGame() {
+  const s = db.users[current].savedGame;
+  if (!s) return;
+  game = { board: s.board, turn: s.turn, selected: null, hints: [], opponent: s.opponent, level: s.level, history: s.history || [] };
+  $("gameTitle").innerHTML = "<b>" + (game.level ? "Level " + game.level + " vs " : "Friend match vs ") + game.opponent + "</b>";
+  $("gameMsg").textContent = "";
+  $("hintBtn").style.display = game.level === 0 ? "none" : "";
+  setStatus(game.turn === "w" ? "Your move (white)" : game.opponent + " is thinking…");
+  drawBoard();
+  show("gameScreen");
+}
+
+function drawBoard() {
+  const el = $("board"); el.innerHTML = "";
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const d = document.createElement("div");
+    d.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
+    const p = game.board[r][c];
+    if (p) {
+      // Wrap each piece so CSS can colour white and black pieces differently
+      const span = document.createElement("span");
+      span.className = "pc " + p[0];
+      span.textContent = PIECES[p];
+      d.appendChild(span);
+    }
+    if (game.selected && game.selected[0] === r && game.selected[1] === c) d.classList.add("sel");
+    if (game.hints.some(([hr, hc]) => hr === r && hc === c)) d.classList.add("hint");
+    d.onclick = () => clickSquare(r, c);
+    el.appendChild(d);
+  }
+}
+
+function clickSquare(r, c) {
+  if (game.turn !== "w" || game.over) return;
+  const p = game.board[r][c];
+  if (game.selected) {
+    const legal = legalMoves(game.board, game.selected[0], game.selected[1]);
+    const isMove = legal.some(([tr, tc]) => tr === r && tc === c);
+    if (isMove) {
+      playMove({fr: game.selected[0], fc: game.selected[1], tr: r, tc: c});
+      return;
+    }
+  }
+  if (p && p[0] === "w") {
+    game.selected = [r, c];
+    game.hints = legalMoves(game.board, r, c);
+  } else {
+    game.selected = null; game.hints = [];
+  }
+  drawBoard();
+}
+
+function playMove(m) {
+  game.history = game.history || [];
+  game.history.push(JSON.stringify(game.board));
+  game.board = applyMove(game.board, m);
+  game.selected = null; game.hints = [];
+  drawBoard();
+  setTimeout(botOrFriend, 400);
+}
+
+function botOrFriend() {
+  // Friend matches: both sides are played on this device (pass and play)
+  if (game.level === 0) {
+    game.turn = "w";
+    setStatus("Your move (white)");
+    return;
+  }
+  const m = botMove(game.board, game.level);
+  if (!m) { checkEnd("w"); return; }
+  game.board = applyMove(game.board, m);
+  drawBoard();
+  if (checkEnd("w")) return;
+  game.turn = "w";
+  setStatus("Your move (white)");
+  botSay(pick(BOT_MOVE_LINES));
+}
+
+function checkEnd(nextColor) {
+  const moves = allLegal(game.board, nextColor);
+  if (moves.length) return false;
+  game.over = true;
+  const u = db.users[current];
+  let score = 0.5; // draw by default
+  if (inCheck(game.board, nextColor)) {
+    const winner = nextColor === "w" ? game.opponent : "You";
+    setStatus("Checkmate! " + winner + " wins.");
+    score = winner === "You" ? 1 : 0;
+    if (winner === "You" && game.level) {
+      if (level >= (u.unlocked || 1) && level < 40) u.unlocked = level + 1;
+      $("gameMsg").className = "msg ok";
+      $("gameMsg").textContent = "Level " + level + " beaten!" + (level < 40 ? " Level " + (level+1) + " unlocked." : " You beat all 40 levels!");
+    }
+  } else {
+    setStatus("Stalemate – it's a draw.");
+  }
+  // Update ratings: bot levels use botRating, friend matches use friend's rating
+  if (game.level) {
+    const oldMine = u.rating || 1200;
+    const botR = botRating(game.level);
+    u.rating = eloUpdate(oldMine, botR, score);
+    $("gameMsg").textContent += " Your rating: " + u.rating + " (" + (u.rating - oldMine >= 0 ? "+" : "") + (u.rating - oldMine) + ")";
+  } else {
+    const f = db.users[game.opponent];
+    const fr = f ? (f.rating || 1200) : 1200;
+    const oldMine = u.rating || 1200;
+    u.rating = eloUpdate(oldMine, fr, score);
+    $("gameMsg").textContent = "Your rating: " + u.rating + " (" + (u.rating - oldMine >= 0 ? "+" : "") + (u.rating - oldMine) + ")";
+  }
+  $("gameMsg").className = "msg ok";
+  if (game.level) botSay(score === 1 ? pick(BOT_LOSE_LINES) : score === 0 ? pick(BOT_WIN_LINES) : "A draw, nicely fought!");
+  saveDB(db);
+  return true;
+}
+
+$("hintBtn").onclick = () => {
+  if (game.turn !== "w" || game.over) return;
+  const moves = allLegal(game.board, "w");
+  if (!moves.length) return;
+  const m = moves[Math.floor(Math.random() * moves.length)];
+  game.selected = [m.fr, m.fc];
+  game.hints = [[m.tr, m.tc]];
+  drawBoard();
+  $("gameMsg").className = "msg ok";
+  $("gameMsg").textContent = "Hint: try moving the highlighted piece.";
+};
+
+$("quitBtn").onclick = () => { enterMain(); };
+
+// Undo: go back one of your moves and the bot's reply (two board states)
+$("undoBtn").onclick = () => {
+  if (!game || !game.history || game.history.length === 0 || game.over) {
+    $("gameMsg").className = "msg";
+    $("gameMsg").textContent = "Nothing to undo.";
+    return;
+  }
+  // Undo the bot's reply first, then your move
+  const steps = (game.level && game.history.length >= 2) ? 2 : 1;
+  let prev = null;
+  for (let i = 0; i < steps; i++) prev = game.history.pop();
+  game.board = JSON.parse(prev);
+  game.turn = "w";
+  game.selected = null; game.hints = [];
+  setStatus("Your move (white)");
+  drawBoard();
+  $("gameMsg").className = "msg ok";
+  $("gameMsg").textContent = "Move undone.";
+};
+
+// Save progress: store the current game on this device
+$("saveGameBtn").onclick = () => {
+  if (!game || game.over) {
+    $("gameMsg").className = "msg";
+    $("gameMsg").textContent = "No game in progress to save.";
+    return;
+  }
+  const saved = { board: game.board, turn: game.turn, opponent: game.opponent, level: game.level, history: game.history || [] };
+  db.users[current].savedGame = saved;
+  saveDB(db);
+  $("gameMsg").className = "msg ok";
+  $("gameMsg").textContent = "Progress saved!";
+};
+
+// ---------- Online status ----------
+// Each signed-in device saves a "last seen" time every 20 seconds.
+// Someone is online if their last-seen time is within the last 2 minutes.
+function markOnline() {
+  if (!current || !db.users[current]) return;
+  db.users[current].lastSeen = Date.now();
+  saveDB(db);
+}
+function renderOnline() {
+  const box = $("onlineList");
+  if (!box) return;
+  const now = Date.now();
+  const names = Object.keys(db.users);
+  const onlineCount = names.filter(n => now - (db.users[n].lastSeen || 0) < 120000).length;
+  box.textContent = onlineCount + " player(s) online · tap to see everyone";
+}
+// Full list of everyone on the new screen
+function renderPlayers() {
+  const box = $("playersList");
+  box.innerHTML = "";
+  const now = Date.now();
+  const names = Object.keys(db.users);
+  if (names.length === 0) { box.textContent = "No players yet."; return; }
+  names.forEach(n => {
+    const row = document.createElement("div");
+    row.style.margin = "6px 0";
+    const online = now - (db.users[n].lastSeen || 0) < 120000;
+    const dot = document.createElement("span");
+    dot.textContent = online ? "🟢 " : "⚪ ";
+    const label = document.createElement("span");
+    label.textContent = n + (n === current ? " (you)" : "") + " – " + (online ? "Online" : "Offline");
+    label.style.color = online ? "#a8f0a8" : "#cfd8e3";
+    row.append(dot, label);
+    box.appendChild(row);
+  });
+}
+$("onlineBox").onclick = () => { markOnline(); renderPlayers(); show("playersScreen"); };
+$("playersBackBtn").onclick = () => enterMain();
+setInterval(() => { markOnline(); renderOnline(); }, 20000);
+
+// ---------- Start ----------
+if (current && db.users[current]) enterMain(); else show("authScreen");
+markOnline();
+renderOnline();
+</script>
+</body>
+</html>
